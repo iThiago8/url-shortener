@@ -7,6 +7,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.0">
+		  <PrivateAssets>all</PrivateAssets>
+		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
 		<PackageReference Include="Serilog.AspNetCore" Version="8.0.0" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
 	</ItemGroup>
@@ -16,11 +20,7 @@
 		<ProjectReference Include="..\UrlShortener.Domain\UrlShortener.Domain.csproj" />
 		<ProjectReference Include="..\UrlShortener.Application\UrlShortener.Application.csproj" />
 		<ProjectReference Include="..\UrlShortener.Infrastructure\UrlShortener.Infrastructure.csproj" />
-	</ItemGroup>
-
-
-	<ItemGroup>
-	  <Folder Include="Controllers\" />
+		<ProjectReference Include="..\UrlShortener.Presentation\UrlShortener.Presentation.csproj" />
 	</ItemGroup>
 	
 </Project>
