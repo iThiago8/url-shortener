@@ -75,7 +75,20 @@ namespace UrlShortener.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("urlClicks");
+                    b.HasIndex("ShortUrlId");
+
+                    b.ToTable("UrlClicks");
+                });
+
+            modelBuilder.Entity("UrlShortener.Domain.Entities.UrlClick", b =>
+                {
+                    b.HasOne("UrlShortener.Domain.Entities.ShortUrl", "ShortUrl")
+                        .WithMany()
+                        .HasForeignKey("ShortUrlId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ShortUrl");
                 });
 #pragma warning restore 612, 618
         }

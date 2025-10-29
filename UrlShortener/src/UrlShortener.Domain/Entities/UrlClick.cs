@@ -13,5 +13,17 @@ namespace UrlShortener.Domain.Entities
         public DateTime ClickedAt { get; set; }
         public string? Country { get; set; }
         public string? Device { get; set; }
+
+        public ShortUrl ShortUrl { get; set; }
+
+        public static UrlClick Create(Guid shortUrlId)
+        {
+            return new UrlClick
+            {
+                Id = Guid.NewGuid(),
+                ShortUrlId = shortUrlId,
+                ClickedAt = DateTime.UtcNow
+            };
+        }
     }
 }

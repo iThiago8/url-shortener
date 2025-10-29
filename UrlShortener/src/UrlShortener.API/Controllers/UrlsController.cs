@@ -1,12 +1,17 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using UrlShortener.Application.Urls.Commands.CreateShortUrl;
+using UrlShortener.Application.Urls.Commands.CreateUrlClick;
 using UrlShortener.Application.Urls.Queries.GetUrlByCode;
 
 namespace UrlShortener.API.Controllers
 {
     [ApiController]
-    public class UrlsController(IMediator mediator) : ControllerBase
+    public class UrlsController(
+        IMediator mediator,
+        IServiceProvider serviceProvider,
+        ILogger<UrlsController> logger
+    ) : ControllerBase
     {
         [HttpPost("api/urls")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -29,6 +34,31 @@ namespace UrlShortener.API.Controllers
 
             if (!result.IsSuccess)
                 return NotFound(new { error = result.Error });
+
+            var shortUrlId = result.Value!.Id;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scope = serviceProvider.CreateScope();
+                    var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+                    var command = new CreateUrlClickCommand
+                    {
+                        ShortUrlId = shortUrlId,
+                        ClickedAt = DateTime.UtcNow,
+                        Device = null,
+                        Country = null
+                    };
+
+                    await mediator.Send(command);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Error recording click for {Code}", code);
+                }
+            });
 
             return Redirect(result.Value!.OriginalUrl);
         }
