@@ -28,5 +28,13 @@ namespace UrlShortener.Infrastructure.Persistence.Repositories
         {
             return await context.ShortUrls.FindAsync(id);
         }
+
+        public async Task<UrlClick> RegisterClick(UrlClick click)
+        {
+            await context.UrlClicks.AddAsync(click);
+            await context.SaveChangesAsync();
+
+            return click;
+        }
     }
 }

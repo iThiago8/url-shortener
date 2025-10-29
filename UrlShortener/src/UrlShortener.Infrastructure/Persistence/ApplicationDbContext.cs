@@ -6,7 +6,7 @@ namespace UrlShortener.Infrastructure.Persistence
     public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
     {
         public DbSet<ShortUrl> ShortUrls => Set<ShortUrl>();
-        public DbSet<UrlClick> urlClicks => Set<UrlClick>();
+        public DbSet<UrlClick> UrlClicks => Set<UrlClick>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
