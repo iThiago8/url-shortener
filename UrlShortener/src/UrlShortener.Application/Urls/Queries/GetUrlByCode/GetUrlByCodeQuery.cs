@@ -4,5 +4,5 @@ using UrlShortener.Application.Urls.DTOs;
 
 namespace UrlShortener.Application.Urls.Queries.GetUrlByCode
 {
-    public record GetUrlByCodeQuery(string code) : IRequest<Result<ShortUrlDto>>;
+    public record GetUrlByCodeQuery(string Code) : IRequest<Result<ShortUrlDto>>;
 }

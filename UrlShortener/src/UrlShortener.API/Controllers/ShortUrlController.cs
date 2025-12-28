@@ -7,10 +7,10 @@ using UrlShortener.Application.Urls.Queries.GetUrlByCode;
 namespace UrlShortener.API.Controllers
 {
     [ApiController]
-    public class UrlsController(
+    public class ShortUrlController(
         IMediator mediator,
         IServiceProvider serviceProvider,
-        ILogger<UrlsController> logger
+        ILogger<ShortUrlController> logger
     ) : ControllerBase
     {
         [HttpPost("api/urls")]
@@ -42,7 +42,7 @@ namespace UrlShortener.API.Controllers
                 try
                 {
                     using var scope = serviceProvider.CreateScope();
-                    var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                    var mediatorService = scope.ServiceProvider.GetRequiredService<IMediator>();
 
                     var command = new CreateUrlClickCommand
                     {
@@ -52,7 +52,7 @@ namespace UrlShortener.API.Controllers
                         Country = null
                     };
 
-                    await mediator.Send(command);
+                    await mediatorService.Send(command);
                 }
                 catch (Exception ex)
                 {

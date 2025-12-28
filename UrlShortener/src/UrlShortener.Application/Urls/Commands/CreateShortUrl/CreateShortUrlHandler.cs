@@ -8,7 +8,7 @@ using UrlShortener.Domain.Interfaces;
 namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
 {
     public class CreateShortUrlHandler(
-        IUrlRepository urlRepository,
+        IShortUrlRepository shortUrlRepository,
         ICodeGenerator codeGenerator,
         IHttpContextAccessor httpContextAccessor
     ) : IRequestHandler<CreateShortUrlCommand, Result<ShortUrlDto>>
@@ -21,12 +21,12 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
             {
                 var code = request.CustomeCode ?? await GenerateUniqueCodeAsync();
 
-                if (await urlRepository.CodeExistsAsync(code))
+                if (await shortUrlRepository.CodeExistsAsync(code))
                     return Result<ShortUrlDto>.Failure("Code already exists");
 
                 var shortUrl = ShortUrl.Create(request.OriginalUrl, code);
 
-                await urlRepository.CreateAsync(shortUrl);
+                await shortUrlRepository.CreateAsync(shortUrl);
 
                 var baseUrl = GetBaseUrl();
 
@@ -70,7 +70,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
 
                 if (attempts >= maxAttempts)
                     throw new InvalidOperationException("Failed to generate unique code");
-            } while (await urlRepository.CodeExistsAsync(code));
+            } while (await shortUrlRepository.CodeExistsAsync(code));
 
             return code;
         }

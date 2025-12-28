@@ -19,7 +19,8 @@ namespace UrlShortener.Infrastructure
                 options.UseNpgsql(configuration.GetConnectionString("DefaultConnection"))
             );
 
-            services.AddScoped<IUrlRepository, UrlRepository>();
+            services.AddScoped<IShortUrlRepository, ShortUrlRepository>();
+            services.AddScoped<IUrlClickRepository, UrlClickRepository>();
 
             services.AddSingleton<ICodeGenerator, Base62CodeGenerator>();
 

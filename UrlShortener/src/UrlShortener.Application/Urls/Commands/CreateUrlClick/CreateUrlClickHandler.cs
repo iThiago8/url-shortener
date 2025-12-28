@@ -5,7 +5,7 @@ using UrlShortener.Domain.Interfaces;
 namespace UrlShortener.Application.Urls.Commands.CreateUrlClick
 {
     public class CreateUrlClickHandler (
-        IUrlRepository urlRepository
+        IUrlClickRepository urlCLickRepository
     ) : IRequestHandler<CreateUrlClickCommand>
     {
         public async Task Handle(
@@ -15,7 +15,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateUrlClick
         {
             var urlClick = UrlClick.Create(request.ShortUrlId);
 
-            await urlRepository.RegisterClick(urlClick);
+            await urlCLickRepository.RegisterClick(urlClick);
         }
         
     }
