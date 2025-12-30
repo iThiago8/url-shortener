@@ -1,7 +1,7 @@
 ﻿using MediatR;
-using UrlShortener.Application.Common.Models;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Application.Urls.Enums;
+using UrlShortener.Domain.Common;
 
 namespace UrlShortener.Application.Urls.Queries.GetUrlAnalytics
 {

@@ -1,8 +1,8 @@
-﻿using UrlShortener.Application.Common.Models;
+﻿using UrlShortener.Domain.Common;
 
 namespace UrlShortener.Domain.ValueObjects;
 
-public class ShortUrlCode
+public record ShortUrlCode
 {
     public string Value { get; }
 
@@ -13,15 +13,18 @@ public class ShortUrlCode
 
     public static Result<ShortUrlCode> Create(string code)
     {
-        //TODO: Validate format
-        
-        
+        if (string.IsNullOrEmpty(code))
+            return Result<ShortUrlCode>.Failure("Code cannot be empty");
+
+        if (code.Length > 10)
+            return Result<ShortUrlCode>.Failure("Code is too long");
+
         if (ForbiddenCodes.Contains(code))
-            return Result<ShortUrlCode>.Failure($"Code '{code}' is reserved and cannot be used ");
+            return Result<ShortUrlCode>.Failure($"Code '{code}' is reserved.");
         
         return Result<ShortUrlCode>.Success(new ShortUrlCode(code));
     }
-
+    
     private static readonly HashSet<string> ForbiddenCodes = new(StringComparer.OrdinalIgnoreCase)
     {
         "api", "admin", "analytics", "swagger", "docs", "health"

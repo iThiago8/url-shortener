@@ -8,7 +8,7 @@ namespace UrlShortener.Infrastructure.Persistence.Repositories
     {
         public async Task<bool> CodeExistsAsync(string code)
         {
-            return await context.ShortUrls.AnyAsync(u => u.Code.Value == code);
+            return await context.ShortUrls.AnyAsync(u => EF.Property<string>(u, nameof(ShortUrl.Code)) == code);
         }
 
         public async Task<ShortUrl> CreateAsync(ShortUrl url)
@@ -21,7 +21,7 @@ namespace UrlShortener.Infrastructure.Persistence.Repositories
 
         public async Task<ShortUrl?> GetByCodeAsync(string code)
         {
-            return await context.ShortUrls.FirstOrDefaultAsync(u => u.Code.Value == code);
+            return await context.ShortUrls.FirstOrDefaultAsync(u => EF.Property<string>(u, nameof(ShortUrl.Code)) == code);
         }
 
         public async Task<ShortUrl?> GetByIdAsync(Guid id)

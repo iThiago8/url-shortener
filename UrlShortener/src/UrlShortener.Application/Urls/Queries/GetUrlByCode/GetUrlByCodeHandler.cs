@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Http;
-using UrlShortener.Application.Common.Models;
 using UrlShortener.Application.Urls.DTOs;
+using UrlShortener.Domain.Common;
 using UrlShortener.Domain.Interfaces;
 
 namespace UrlShortener.Application.Urls.Queries.GetUrlByCode
@@ -33,7 +33,7 @@ namespace UrlShortener.Application.Urls.Queries.GetUrlByCode
                 CreatedAt = url.CreatedAt,
                 ExpiresAt = url.ExpiresAt,
                 OriginalUrl = url.OriginalUrl,
-                ShortUrl = $"{ baseUrl}/{url.Code}"
+                ShortUrl = $"{ baseUrl}/{url.Code.Value}"
             };
 
             return Result<ShortUrlDto>.Success(dto);

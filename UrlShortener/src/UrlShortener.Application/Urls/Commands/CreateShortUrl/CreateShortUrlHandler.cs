@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Http;
-using UrlShortener.Application.Common.Models;
 using UrlShortener.Application.Urls.DTOs;
+using UrlShortener.Domain.Common;
 using UrlShortener.Domain.Entities;
 using UrlShortener.Domain.Interfaces;
 using UrlShortener.Domain.ValueObjects;
@@ -20,7 +20,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
         {
             string code;
 
-            if (!string.IsNullOrEmpty(request.CustomeCode))
+            if (!string.IsNullOrEmpty(request.CustomCode))
             {
                 
             }
@@ -28,7 +28,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
             
             try
             {
-                code = request.CustomeCode ?? await GenerateUniqueCodeAsync();
+                code = request.CustomCode ?? await GenerateUniqueCodeAsync();
             }
             catch (InvalidOperationException ex)
             {
@@ -53,7 +53,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
                 Id = shortUrl.Id,
                 Code = shortUrl.Code,
                 OriginalUrl = shortUrl.OriginalUrl,
-                ShortUrl = $"{baseUrl}/{shortUrl.Code}",
+                ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
                 CreatedAt = shortUrl.CreatedAt
             };
 

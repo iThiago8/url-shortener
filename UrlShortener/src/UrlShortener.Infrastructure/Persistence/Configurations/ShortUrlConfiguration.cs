@@ -17,8 +17,12 @@ namespace UrlShortener.Infrastructure.Persistence.Configurations
             builder.HasKey(u => u.Id);
 
             builder.Property(u => u.Code)
-                .IsRequired()
-                .HasMaxLength(20);
+                .HasConversion(
+                    code => code.Value,
+                    value => ShortUrlCode.Create(value).Value
+                )
+                .HasMaxLength(10)
+                .IsRequired();
 
             builder.HasIndex(u => u.Code)
                 .IsUnique();
@@ -27,13 +31,6 @@ namespace UrlShortener.Infrastructure.Persistence.Configurations
                 .IsRequired()
                 .HasMaxLength(2048);
 
-            builder.Property(s => s.Code)
-                .HasConversion(
-                    code => code.Value,
-                    value => ShortUrlCode.Create(value).Value
-                )
-                .HasMaxLength(10)
-                .IsRequired();
 
 
         }

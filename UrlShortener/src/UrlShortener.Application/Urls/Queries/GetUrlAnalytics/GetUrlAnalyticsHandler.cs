@@ -1,5 +1,5 @@
 ﻿using MediatR;
-using UrlShortener.Application.Common.Models;
+using UrlShortener.Domain.Common;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Application.Urls.Enums;
 using UrlShortener.Domain.Interfaces;
@@ -16,9 +16,7 @@ namespace UrlShortener.Application.Urls.Queries.GetUrlAnalytics
             var shortUrl = await shortUrlRepository.GetByCodeAsync(request.ShortUrlCode);
 
             if (shortUrl == null)
-            {
                 return Result<UrlAnalyticsDto>.Failure("Short URL not found");
-            }                
             
             var (startDate, endDate) = CalculateDateRange(request.Period);
             

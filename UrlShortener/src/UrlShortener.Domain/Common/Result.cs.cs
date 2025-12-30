@@ -1,4 +1,4 @@
-﻿namespace UrlShortener.Application.Common.Models
+﻿namespace UrlShortener.Domain.Common
 {
     public class Result<T>
     {
