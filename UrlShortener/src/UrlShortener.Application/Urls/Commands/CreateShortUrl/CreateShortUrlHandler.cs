@@ -4,6 +4,7 @@ using UrlShortener.Application.Common.Models;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Domain.Entities;
 using UrlShortener.Domain.Interfaces;
+using UrlShortener.Domain.ValueObjects;
 
 namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
 {
@@ -17,44 +18,53 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
             CreateShortUrlCommand request,
             CancellationToken cancellationToken)
         {
+            string code;
+
+            if (!string.IsNullOrEmpty(request.CustomeCode))
+            {
+                
+            }
+                
+            
             try
             {
-                var code = request.CustomeCode ?? await GenerateUniqueCodeAsync();
-
-                if (await shortUrlRepository.CodeExistsAsync(code))
-                    return Result<ShortUrlDto>.Failure("Code already exists");
-
-                var shortUrl = ShortUrl.Create(request.OriginalUrl, code);
-
-                await shortUrlRepository.CreateAsync(shortUrl);
-
-                var baseUrl = GetBaseUrl();
-
-                var dto = new ShortUrlDto
-                {
-                    Id = shortUrl.Id,
-                    Code = shortUrl.Code,
-                    OriginalUrl = shortUrl.OriginalUrl,
-                    ShortUrl = $"{baseUrl}/{shortUrl.Code}",
-                    CreatedAt = shortUrl.CreatedAt
-                };
-
-                return Result<ShortUrlDto>.Success(dto);
+                code = request.CustomeCode ?? await GenerateUniqueCodeAsync();
             }
-            catch (ArgumentException ex)
+            catch (InvalidOperationException ex)
             {
                 return Result<ShortUrlDto>.Failure(ex.Message);
             }
+
+
+            var codeResult = ShortUrlCode.Create(code);
+
+            if (!codeResult.IsSuccess)
+                return Result<ShortUrlDto>.Failure(codeResult.Error);
+            
+            var shortUrl = ShortUrl.Create(request.OriginalUrl, codeResult.Value);
+
+            
+            await shortUrlRepository.CreateAsync(shortUrl);
+
+            var baseUrl = GetBaseUrl();
+
+            var dto = new ShortUrlDto
+            {
+                Id = shortUrl.Id,
+                Code = shortUrl.Code,
+                OriginalUrl = shortUrl.OriginalUrl,
+                ShortUrl = $"{baseUrl}/{shortUrl.Code}",
+                CreatedAt = shortUrl.CreatedAt
+            };
+
+            return Result<ShortUrlDto>.Success(dto);
         }
 
         private string GetBaseUrl()
         {
             var request = httpContextAccessor.HttpContext?.Request;
 
-            if (request == null)
-                return "https://localhost:5001";
-
-            return $"{request.Scheme}://{request.Host}";
+            return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
         }
 
         private async Task<string> GenerateUniqueCodeAsync()
@@ -69,7 +79,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
                 attempts++;
 
                 if (attempts >= maxAttempts)
-                    throw new InvalidOperationException("Failed to generate unique code");
+                    throw new InvalidOperationException("Unable to generate unique code. Please try again");
             } while (await shortUrlRepository.CodeExistsAsync(code));
 
             return code;

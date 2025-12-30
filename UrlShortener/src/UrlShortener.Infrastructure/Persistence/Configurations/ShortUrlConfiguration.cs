@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using UrlShortener.Domain.Entities;
+using UrlShortener.Domain.ValueObjects;
 
 namespace UrlShortener.Infrastructure.Persistence.Configurations
 {
@@ -25,6 +26,16 @@ namespace UrlShortener.Infrastructure.Persistence.Configurations
             builder.Property(u => u.OriginalUrl)
                 .IsRequired()
                 .HasMaxLength(2048);
+
+            builder.Property(s => s.Code)
+                .HasConversion(
+                    code => code.Value,
+                    value => ShortUrlCode.Create(value).Value
+                )
+                .HasMaxLength(10)
+                .IsRequired();
+
+
         }
     }
 }

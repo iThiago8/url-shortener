@@ -26,7 +26,7 @@ namespace UrlShortener.Application.Urls.Queries.GetUrlAnalytics
 
             var dto = new UrlAnalyticsDto
             {
-                ShortUrlCode = shortUrl.Code,
+                ShortUrlCode = shortUrl.Code.Value,
                 TotalClicks = clicksCount,
                 Period = request.Period
             };

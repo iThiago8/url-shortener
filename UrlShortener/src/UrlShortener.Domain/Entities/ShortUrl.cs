@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using UrlShortener.Domain.ValueObjects;
 
 namespace UrlShortener.Domain.Entities
 {
     public class ShortUrl
     {
         public Guid Id { get; private set; }
-        public string Code { get; private set; } = string.Empty;
+        public ShortUrlCode Code { get; private set; }
         public string OriginalUrl { get; private set; } = string.Empty;
         public DateTime CreatedAt { get; private set; }
         public DateTime? ExpiresAt { get; private set; }
@@ -17,7 +18,7 @@ namespace UrlShortener.Domain.Entities
 
         private ShortUrl() { }
 
-        public static ShortUrl Create(string originalUrl, string code)
+        public static ShortUrl Create(string originalUrl, ShortUrlCode code)
         {
             if (string.IsNullOrWhiteSpace(originalUrl))
                 throw new ArgumentException("URL cannot be empty");
