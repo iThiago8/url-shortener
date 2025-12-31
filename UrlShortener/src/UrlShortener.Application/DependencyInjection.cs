@@ -1,21 +1,24 @@
 ﻿using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using UrlShortener.Application.Common.Behaviours;
 
-namespace UrlShortener.Application
+namespace UrlShortener.Application;
+
+public static class DependencyInjection
 {
-    public static class DependencyInjection
+    public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        public static IServiceCollection AddAplication(this IServiceCollection services)
+        var assembly = typeof(DependencyInjection).Assembly;
+
+        services.AddMediatR(configuration =>
         {
-            var assembly = typeof(DependencyInjection).Assembly;
+            configuration.RegisterServicesFromAssembly(assembly);
 
-            services.AddMediatR(configuration =>
-                configuration.RegisterServicesFromAssembly(assembly));
+            configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        });
 
-            services.AddValidatorsFromAssembly(assembly);
+        services.AddValidatorsFromAssembly(assembly);
 
-            return services;
-        }
+        return services;
     }
-
 }

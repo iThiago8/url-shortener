@@ -14,7 +14,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddHttpContextAccessor();
 
 builder.Services
-    .AddAplication()
+    .AddApplication()
     .AddInfrastructure(builder.Configuration)
     .AddPresentation();
 

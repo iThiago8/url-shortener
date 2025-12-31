@@ -11,6 +11,8 @@ public record LongUrl
         Value = value;
     }
 
+    public static LongUrl LoadFromDatabase(string value) => new (value);
+    
     public static Result<LongUrl> Create(string url)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out _))

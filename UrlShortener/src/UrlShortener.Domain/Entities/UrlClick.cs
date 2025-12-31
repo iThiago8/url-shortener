@@ -4,26 +4,27 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace UrlShortener.Domain.Entities
+namespace UrlShortener.Domain.Entities;
+
+public class UrlClick
 {
-    public class UrlClick
+    public Guid Id { get; private set; }
+    public Guid ShortUrlId { get; private set; }
+    public DateTime ClickedAt { get; private set; }
+    public string? Country { get; private set; }
+    public string? Device { get; private set; }
+
+    public ShortUrl ShortUrl { get; private set; } = null!;
+
+    private UrlClick() { }
+    
+    public static UrlClick Create(Guid shortUrlId)
     {
-        public Guid Id { get; set; }
-        public Guid ShortUrlId { get; set; }
-        public DateTime ClickedAt { get; set; }
-        public string? Country { get; set; }
-        public string? Device { get; set; }
-
-        public ShortUrl ShortUrl { get; set; }
-
-        public static UrlClick Create(Guid shortUrlId)
+        return new UrlClick
         {
-            return new UrlClick
-            {
-                Id = Guid.NewGuid(),
-                ShortUrlId = shortUrlId,
-                ClickedAt = DateTime.UtcNow
-            };
-        }
+            Id = Guid.NewGuid(),
+            ShortUrlId = shortUrlId,
+            ClickedAt = DateTime.UtcNow
+        };
     }
 }

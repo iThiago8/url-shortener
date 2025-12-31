@@ -6,83 +6,91 @@ using UrlShortener.Domain.Entities;
 using UrlShortener.Domain.Interfaces;
 using UrlShortener.Domain.ValueObjects;
 
-namespace UrlShortener.Application.Urls.Commands.CreateShortUrl
+namespace UrlShortener.Application.Urls.Commands.CreateShortUrl;
+
+public class CreateShortUrlHandler(
+    IShortUrlRepository shortUrlRepository,
+    IShortUrlCodeGenerator shortUrlCodeGenerator,
+    IHttpContextAccessor httpContextAccessor
+) : IRequestHandler<CreateShortUrlCommand, Result<ShortUrlDto>>
 {
-    public class CreateShortUrlHandler(
-        IShortUrlRepository shortUrlRepository,
-        ICodeGenerator codeGenerator,
-        IHttpContextAccessor httpContextAccessor
-    ) : IRequestHandler<CreateShortUrlCommand, Result<ShortUrlDto>>
+    public async Task<Result<ShortUrlDto>> Handle(
+        CreateShortUrlCommand request,
+        CancellationToken cancellationToken)
     {
-        public async Task<Result<ShortUrlDto>> Handle(
-            CreateShortUrlCommand request,
-            CancellationToken cancellationToken)
-        {
-            string code;
+        var codeResult = await GetCodeAsync(request.CustomCode);
 
-            if (!string.IsNullOrEmpty(request.CustomCode))
-            {
-                
-            }
-                
+        if (!codeResult.IsSuccess)
+            return Result<ShortUrlDto>.Failure(codeResult.Error);
+
+        var code = codeResult.Value;
+        
+        var longUrlResult = LongUrl.Create(request.OriginalUrl);
+
+        if (!longUrlResult.IsSuccess)
+            return Result<ShortUrlDto>.Failure(longUrlResult.Error);
+
+        var shortUrlResult = ShortUrl.Create(longUrlResult.Value, code);
+
+        if (!shortUrlResult.IsSuccess)
+            return Result<ShortUrlDto>.Failure(shortUrlResult.Error);
+
+        var shortUrl = shortUrlResult.Value; 
             
-            try
-            {
-                code = request.CustomCode ?? await GenerateUniqueCodeAsync();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Result<ShortUrlDto>.Failure(ex.Message);
-            }
+        await shortUrlRepository.CreateAsync(shortUrl);
 
+        var baseUrl = GetBaseUrl();
 
-            var codeResult = ShortUrlCode.Create(code);
-
-            if (!codeResult.IsSuccess)
-                return Result<ShortUrlDto>.Failure(codeResult.Error);
-            
-            var shortUrl = ShortUrl.Create(request.OriginalUrl, codeResult.Value);
-
-            
-            await shortUrlRepository.CreateAsync(shortUrl);
-
-            var baseUrl = GetBaseUrl();
-
-            var dto = new ShortUrlDto
-            {
-                Id = shortUrl.Id,
-                Code = shortUrl.Code,
-                OriginalUrl = shortUrl.OriginalUrl,
-                ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
-                CreatedAt = shortUrl.CreatedAt
-            };
-
-            return Result<ShortUrlDto>.Success(dto);
-        }
-
-        private string GetBaseUrl()
+        var dto = new ShortUrlDto
         {
-            var request = httpContextAccessor.HttpContext?.Request;
+            Id = shortUrl.Id,
+            Code = shortUrl.Code,
+            OriginalUrl = shortUrl.OriginalUrl.Value,
+            ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
+            CreatedAt = shortUrl.CreatedAt
+        };
 
-            return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
-        }
+        return Result<ShortUrlDto>.Success(dto);
+    }
 
-        private async Task<string> GenerateUniqueCodeAsync()
+    private string GetBaseUrl()
+    {
+        var request = httpContextAccessor.HttpContext?.Request;
+
+        return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
+    }
+
+    private async Task<Result<ShortUrlCode>> GenerateUniqueCodeAsync()
+    {
+        ShortUrlCode code;
+        var attempts = 0;
+        const int maxAttempts = 10;
+
+        do
         {
-            string code;
-            int attempts = 0;
-            const int maxAttempts = 10;
+            code = shortUrlCodeGenerator.Generate();
+            attempts++;
 
-            do
-            {
-                code = codeGenerator.Generate();
-                attempts++;
+            if (attempts >= maxAttempts)
+                return Result<ShortUrlCode>.Failure("System is busy generating codes. Please try again.");
+        } while (await shortUrlRepository.CodeExistsAsync(code));
 
-                if (attempts >= maxAttempts)
-                    throw new InvalidOperationException("Unable to generate unique code. Please try again");
-            } while (await shortUrlRepository.CodeExistsAsync(code));
+        return Result<ShortUrlCode>.Success(code);
+    }
 
-            return code;
-        }
+    private async Task<Result<ShortUrlCode>> GetCodeAsync(string? customCode)
+    {
+        if (string.IsNullOrEmpty(customCode)) 
+            return await GenerateUniqueCodeAsync();
+        
+        var creationResult = ShortUrlCode.Create(customCode);
+
+        if (!creationResult.IsSuccess)
+            return Result<ShortUrlCode>.Failure(creationResult.Error);
+
+        if (await shortUrlRepository.CodeExistsAsync(creationResult.Value))
+            return Result<ShortUrlCode>.Failure("Code already in use.");
+
+        return Result<ShortUrlCode>.Success(creationResult.Value);
     }
 }

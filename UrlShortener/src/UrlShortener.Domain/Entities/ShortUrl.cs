@@ -3,38 +3,40 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using UrlShortener.Domain.Common;
 using UrlShortener.Domain.ValueObjects;
 
-namespace UrlShortener.Domain.Entities
+namespace UrlShortener.Domain.Entities;
+
+public class ShortUrl
 {
-    public class ShortUrl
+    public Guid Id { get; private set; }
+    public ShortUrlCode Code { get; private set; } = null!;
+    public LongUrl OriginalUrl { get; private set; } = null!;
+    public DateTime CreatedAt { get; private set; }
+    public DateTime? ExpiresAt { get; private set; }
+    public bool IsActive { get; private set; }
+
+    private ShortUrl() { }
+
+    public static Result<ShortUrl> Create(LongUrl originalUrl, ShortUrlCode code)
     {
-        public Guid Id { get; private set; }
-        public ShortUrlCode Code { get; private set; }
-        public string OriginalUrl { get; private set; } = string.Empty;
-        public DateTime CreatedAt { get; private set; }
-        public DateTime? ExpiresAt { get; private set; }
-        public bool IsActive { get; private set; }
+        if (string.IsNullOrWhiteSpace(originalUrl.Value))
+            return Result<ShortUrl>.Failure("The URL cannot be empty");
 
-        private ShortUrl() { }
-
-        public static ShortUrl Create(string originalUrl, ShortUrlCode code)
-        {
-            if (string.IsNullOrWhiteSpace(originalUrl))
-                throw new ArgumentException("URL cannot be empty");
-
-            return new ShortUrl
+        return Result<ShortUrl>.Success(
+            new ShortUrl
             {
                 Id = Guid.NewGuid(),
                 Code = code,
                 OriginalUrl = originalUrl,
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
-            };
-        }
-
-        public void Deactivate() => IsActive = false;
-
-        public bool IsExpired() => ExpiresAt.HasValue && ExpiresAt.Value < DateTime.UtcNow;
+            }
+        );
     }
+
+    public void Deactivate() => IsActive = false;
+
+    public bool IsExpired() => ExpiresAt.HasValue && ExpiresAt.Value < DateTime.UtcNow;
 }
