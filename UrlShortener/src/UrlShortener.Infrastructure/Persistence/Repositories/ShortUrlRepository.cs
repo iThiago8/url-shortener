@@ -9,7 +9,7 @@ public class ShortUrlRepository(ApplicationDbContext context) : IShortUrlReposit
 {
     public async Task<bool> CodeExistsAsync(ShortUrlCode code)
     {
-        return await context.ShortUrls.AnyAsync(u => u.Code == code);
+        return await context.ShortUrls.AnyAsync(u => u.Code == code && u.IsActive == true);
     }
 
     public async Task<ShortUrl> CreateAsync(ShortUrl url)
@@ -27,6 +27,14 @@ public class ShortUrlRepository(ApplicationDbContext context) : IShortUrlReposit
 
     public async Task<ShortUrl?> GetByIdAsync(Guid id)
     {
-        return await context.ShortUrls.FindAsync(id);
+        return await context.ShortUrls.FirstOrDefaultAsync(w => w.Id == id && w.IsActive == true);
+    }
+
+    public async Task DeleteAsync(ShortUrl shortUrl)
+    {
+        shortUrl.Deactivate();
+
+        context.ShortUrls.Update(shortUrl);
+        await context.SaveChangesAsync();
     }
 }

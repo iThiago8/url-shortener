@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using UrlShortener.Application.Urls.Commands.CreateShortUrl;
 using UrlShortener.Application.Urls.Commands.CreateUrlClick;
+using UrlShortener.Application.Urls.Commands.DeleteShortUrl;
 using UrlShortener.Application.Urls.Queries.GetUrlByCode;
 
 namespace UrlShortener.API.Controllers;
@@ -62,4 +63,13 @@ public class ShortUrlController(
 
         return Redirect(result.Value!.OriginalUrl);
     }
+
+    [HttpDelete("api/urls")]
+    public async Task<IActionResult> DeleteShortUrl([FromBody] DeleteShortUrlCommand command)
+    {
+        var result = await mediator.Send(command);
+
+        return result.IsSuccess ? NoContent() : BadRequest(result.Error);
+    }
+    
 }

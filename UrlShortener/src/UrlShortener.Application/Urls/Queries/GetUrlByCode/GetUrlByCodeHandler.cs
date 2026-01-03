@@ -35,7 +35,7 @@ internal class GetUrlByCodeHandler(
         var dto = new ShortUrlDto
         {
             Id = url.Id,
-            Code = url.Code,
+            Code = url.Code.Value,
             CreatedAt = url.CreatedAt,
             ExpiresAt = url.ExpiresAt,
             OriginalUrl = url.OriginalUrl.Value,

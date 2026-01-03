@@ -44,7 +44,7 @@ public class CreateShortUrlHandler(
         var dto = new ShortUrlDto
         {
             Id = shortUrl.Id,
-            Code = shortUrl.Code,
+            Code = shortUrl.Code.Value,
             OriginalUrl = shortUrl.OriginalUrl.Value,
             ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
             CreatedAt = shortUrl.CreatedAt

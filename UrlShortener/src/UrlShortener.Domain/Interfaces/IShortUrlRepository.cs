@@ -9,4 +9,5 @@ public interface IShortUrlRepository
     Task<ShortUrl?> GetByIdAsync(Guid id);
     Task<ShortUrl> CreateAsync(ShortUrl url);
     Task<bool> CodeExistsAsync(ShortUrlCode code);
+    Task DeleteAsync(ShortUrl shortUrl);
 }

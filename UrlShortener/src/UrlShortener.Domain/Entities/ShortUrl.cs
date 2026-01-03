@@ -16,6 +16,7 @@ public class ShortUrl
     public DateTime CreatedAt { get; private set; }
     public DateTime? ExpiresAt { get; private set; }
     public bool IsActive { get; private set; }
+    public DateTime? DeactivatedAt { get; private set; }
 
     private ShortUrl() { }
 
@@ -36,7 +37,7 @@ public class ShortUrl
         );
     }
 
-    public void Deactivate() => IsActive = false;
+    public void Deactivate() => (DeactivatedAt, IsActive) = (DateTime.UtcNow, false);
 
     public bool IsExpired() => ExpiresAt.HasValue && ExpiresAt.Value < DateTime.UtcNow;
 }
