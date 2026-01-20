@@ -49,9 +49,6 @@ internal class GetUrlByCodeHandler(
     {
         var request = httpContextAccessor.HttpContext?.Request;
 
-        if (request == null)
-            return "https://localhost:5001";
-
-        return $"{request.Scheme}://{request.Host}";
+        return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
     }
 }

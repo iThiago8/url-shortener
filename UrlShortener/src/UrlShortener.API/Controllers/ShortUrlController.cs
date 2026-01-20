@@ -4,6 +4,7 @@ using UrlShortener.Application.Urls.Commands.CreateShortUrl;
 using UrlShortener.Application.Urls.Commands.CreateUrlClick;
 using UrlShortener.Application.Urls.Commands.DeleteShortUrl;
 using UrlShortener.Application.Urls.Queries.GetUrlByCode;
+using UrlShortener.Application.Urls.Queries.GetUrls;
 
 namespace UrlShortener.API.Controllers;
 
@@ -21,22 +22,43 @@ public class ShortUrlController(
     {
         var result = await mediator.Send(command);
 
-        if (result.IsSuccess)
-            return Ok(result.Value);
-        else
-            return BadRequest(new { error = result.Error });
+        return result.IsSuccess ? Ok(result.Value) : BadRequest(new { error = result.Error });
     }
 
-    [HttpGet("{code}")]
-    public async Task<IActionResult> RedirectToOriginalUrl([FromRoute] string code)
+    [HttpGet("api/urls/")]
+    public async Task<IActionResult> GetShortUrls()
     {
-        var query = new GetUrlByCodeQuery(code);
-        var result = await mediator.Send(query);
+        // Im
+        
+        var result = await mediator.Send(new GetUrlsQuery());
 
         if (!result.IsSuccess)
             return NotFound(new { error = result.Error });
 
-        var shortUrlId = result.Value!.Id;
+        return Ok(result.Value);
+    }
+
+
+    [HttpGet("api/urls/{code}")]
+    public async Task<IActionResult> GetShortUrlByCode([FromRoute] string code)
+    {
+        var result = await mediator.Send(new GetUrlByCodeQuery(code));
+
+        if (!result.IsSuccess)
+            return NotFound(new { error = result.Error });
+
+        return Ok(result.Value);
+    }
+    
+    [HttpGet("{code}")]
+    public async Task<IActionResult> RedirectToOriginalUrl([FromRoute] string code)
+    {
+        var result = await mediator.Send(new GetUrlByCodeQuery(code));
+
+        if (!result.IsSuccess)
+            return NotFound(new { error = result.Error });
+
+        var shortUrlId = result.Value.Id;
 
         _ = Task.Run(async () =>
         {
@@ -64,10 +86,10 @@ public class ShortUrlController(
         return Redirect(result.Value!.OriginalUrl);
     }
 
-    [HttpDelete("api/urls")]
-    public async Task<IActionResult> DeleteShortUrl([FromBody] DeleteShortUrlCommand command)
+    [HttpDelete("api/urls/{id}")]
+    public async Task<IActionResult> DeleteShortUrl([FromRoute] Guid id)
     {
-        var result = await mediator.Send(command);
+        var result = await mediator.Send(new DeleteShortUrlCommand(id));
 
         return result.IsSuccess ? NoContent() : BadRequest(result.Error);
     }

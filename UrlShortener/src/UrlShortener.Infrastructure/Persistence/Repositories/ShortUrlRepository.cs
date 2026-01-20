@@ -30,6 +30,11 @@ public class ShortUrlRepository(ApplicationDbContext context) : IShortUrlReposit
         return await context.ShortUrls.FirstOrDefaultAsync(w => w.Id == id && w.IsActive == true);
     }
 
+    public async Task<IEnumerable<ShortUrl>?> GetAllAsync()
+    {
+        return await context.ShortUrls.ToListAsync();
+    }
+
     public async Task DeleteAsync(ShortUrl shortUrl)
     {
         shortUrl.Deactivate();
