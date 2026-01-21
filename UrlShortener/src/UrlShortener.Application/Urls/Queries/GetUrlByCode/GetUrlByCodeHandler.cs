@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Http;
+using UrlShortener.Application.Interfaces;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Domain.Common;
 using UrlShortener.Domain.Interfaces;
@@ -9,7 +10,7 @@ namespace UrlShortener.Application.Urls.Queries.GetUrlByCode;
 
 internal class GetUrlByCodeHandler(
     IShortUrlRepository shortUrlRepository,
-    IHttpContextAccessor httpContextAccessor
+    IUrlService urlService
 ) : IRequestHandler<GetUrlByCodeQuery, Result<ShortUrlDto>>
 {
     public async Task<Result<ShortUrlDto>> Handle(GetUrlByCodeQuery request, CancellationToken cancellationToken)
@@ -30,7 +31,7 @@ internal class GetUrlByCodeHandler(
         if (url.IsExpired())
             return Result<ShortUrlDto>.Failure("URL has expired.");
 
-        var baseUrl = GetBaseUrl();
+        var baseUrl = urlService.GetBaseUrl();
 
         var dto = new ShortUrlDto
         {
@@ -43,12 +44,5 @@ internal class GetUrlByCodeHandler(
         };
 
         return Result<ShortUrlDto>.Success(dto);
-    }
-
-    private string GetBaseUrl()
-    {
-        var request = httpContextAccessor.HttpContext?.Request;
-
-        return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
     }
 }

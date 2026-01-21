@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using UrlShortener.Application.Interfaces;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Domain.Common;
 using UrlShortener.Domain.Interfaces;
@@ -6,7 +7,8 @@ using UrlShortener.Domain.Interfaces;
 namespace UrlShortener.Application.Urls.Queries.GetUrls;
 
 internal class GetUrlsHandler(
-    IShortUrlRepository shortUrlRepository
+    IShortUrlRepository shortUrlRepository,
+    IUrlService urlService
 ) : IRequestHandler<GetUrlsQuery, Result<IEnumerable<ShortUrlDto>>>
 {
     public async Task<Result<IEnumerable<ShortUrlDto>>> Handle(
@@ -18,11 +20,14 @@ internal class GetUrlsHandler(
         if (shortUrls == null)
             return Result<IEnumerable<ShortUrlDto>>.Failure("No URLs found");
 
-        var dtos = shortUrls.Select(shortUrl => new ShortUrlDto()
+        var baseUrl = urlService.GetBaseUrl();
+        
+        var dtos = shortUrls.Select(shortUrl => new ShortUrlDto
             {
                 Id = shortUrl.Id,
                 Code = shortUrl.Code.Value,
                 OriginalUrl = shortUrl.OriginalUrl.Value,
+                ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
                 CreatedAt = shortUrl.CreatedAt,
                 ExpiresAt = shortUrl.ExpiresAt,
                 IsActive = shortUrl.IsActive

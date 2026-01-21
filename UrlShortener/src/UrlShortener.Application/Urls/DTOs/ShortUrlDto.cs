@@ -1,6 +1,4 @@
-﻿using UrlShortener.Domain.ValueObjects;
-
-namespace UrlShortener.Application.Urls.DTOs;
+﻿namespace UrlShortener.Application.Urls.DTOs;
 
 public record ShortUrlDto
 {

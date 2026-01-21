@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Http;
+using UrlShortener.Application.Interfaces;
 using UrlShortener.Application.Urls.DTOs;
 using UrlShortener.Domain.Common;
 using UrlShortener.Domain.Entities;
@@ -11,7 +12,7 @@ namespace UrlShortener.Application.Urls.Commands.CreateShortUrl;
 public class CreateShortUrlHandler(
     IShortUrlRepository shortUrlRepository,
     IShortUrlCodeGenerator shortUrlCodeGenerator,
-    IHttpContextAccessor httpContextAccessor
+    IUrlService urlService
 ) : IRequestHandler<CreateShortUrlCommand, Result<ShortUrlDto>>
 {
     public async Task<Result<ShortUrlDto>> Handle(
@@ -39,7 +40,7 @@ public class CreateShortUrlHandler(
             
         await shortUrlRepository.CreateAsync(shortUrl);
 
-        var baseUrl = GetBaseUrl();
+        var baseUrl = urlService.GetBaseUrl();
 
         var dto = new ShortUrlDto
         {
@@ -51,13 +52,6 @@ public class CreateShortUrlHandler(
         };
 
         return Result<ShortUrlDto>.Success(dto);
-    }
-
-    private string GetBaseUrl()
-    {
-        var request = httpContextAccessor.HttpContext?.Request;
-
-        return request == null ? "https://localhost:5001" : $"{request.Scheme}://{request.Host}";
     }
 
     private async Task<Result<ShortUrlCode>> GenerateUniqueCodeAsync()
