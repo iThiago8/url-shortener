@@ -1,6 +1,30 @@
-@UrlShortener.API_HostAddress = http://localhost:5162
+@baseUrl = http://localhost:5162
+@code = demo123
+@id = replace-with-id-from-create-response
 
-GET {{UrlShortener.API_HostAddress}}/weatherforecast/
+### Create a short URL (choose an unused code before repeating this request)
+POST {{baseUrl}}/api/urls
+Content-Type: application/json
+
+{
+  "originalUrl": "https://example.com",
+  "customCode": "{{code}}"
+}
+
+### List URLs
+GET {{baseUrl}}/api/urls/
 Accept: application/json
 
-###
+### Retrieve URL metadata
+GET {{baseUrl}}/api/urls/{{code}}
+Accept: application/json
+
+### Redirect to the original URL (records a click asynchronously)
+GET {{baseUrl}}/{{code}}
+
+### Retrieve click analytics (allow time for asynchronous recording)
+GET {{baseUrl}}/api/analytics/{{code}}?period=Last7Days
+Accept: application/json
+
+### Deactivate a URL (replace @id with the ID from the create response)
+DELETE {{baseUrl}}/api/urls/{{id}}

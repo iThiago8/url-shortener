@@ -1,50 +1,125 @@
 # URL Shortener API
 
-API RESTful para encurtamento de URLs desenvolvida em **.NET 8**, com foco em **arquitetura de software**, aplicando **Clean Architecture, DDD e CQRS**.
+A REST API for creating short links, redirecting visitors and tracking clicks. Built with **C# and .NET 8** as a personal backend project focused on domain modeling, maintainability and separation of concerns.
 
-O projeto vai além da funcionalidade básica de encurtamento, servindo como estudo prático de separação de responsabilidades, isolamento de domínio e boas práticas de backend.
+![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white) ![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-Web_API-512BD4)
 
----
+## Features
 
-## Stack Tecnológica
+- Generate short codes using Base62 or supply a custom code.
+- Redirect short links to the original URL.
+- List links and retrieve their metadata.
+- Record clicks and query aggregate analytics by time period.
+- Deactivate links without deleting their records.
+- Persist links and click events in PostgreSQL.
 
-### Backend
-![.NET](https://img.shields.io/badge/.NET_8-512BD4?style=flat&logo=dotnet&logoColor=white)
-![ASP.NET](https://img.shields.io/badge/ASP.NET_Core_Web_API-512BD4?style=flat&logo=dotnet&logoColor=white)
-![EF Core](https://img.shields.io/badge/EF_Core-512BD4?style=flat)
+## Architecture
 
-### Banco de Dados
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white)
+The solution follows Clean Architecture principles, with Domain-Driven Design (DDD) and CQRS to separate domain logic, application use cases and infrastructure.
 
----
+```text
+HTTP request
+    ↓
+API controllers
+    ↓
+Application (MediatR handlers + validation)
+    ↓
+Domain (entities, value objects, repository contracts)
+    ↕
+Infrastructure (EF Core repositories + PostgreSQL)
+```
 
-## Arquitetura
+| Layer | Responsibility |
+| --- | --- |
+| API | HTTP endpoints, dependency injection and Swagger |
+| Application | Commands, queries, handlers, DTOs and FluentValidation |
+| Domain | Entities, value objects and business rules |
+| Infrastructure | EF Core, PostgreSQL, migrations and code generation |
+| Presentation | Placeholder project for future presentation concerns |
 
-A solução foi estruturada seguindo os princípios da **Clean Architecture**, garantindo que as regras de negócio não dependam de frameworks ou infraestrutura.
+**Stack:** .NET 8, ASP.NET Core, MediatR, FluentValidation, EF Core, Npgsql, PostgreSQL, Serilog and Swagger/OpenAPI.
 
-### Abordagens Utilizadas
+## Getting started
 
-**CQRS (Command Query Responsibility Segregation)**  
-Separação clara entre leitura e escrita. Cada operação possui seu próprio *Handler*, promovendo alta coesão e aderência ao **SRP**.
+### Prerequisites
 
-**Domain-Driven Design (DDD)**  
-O domínio concentra a lógica de negócio. Entidades como `ShortUrl` e `UrlClick` possuem comportamento próprio, evitando o modelo anêmico.
+- .NET 8 SDK (or a compatible newer SDK)
+- Docker with Docker Compose, or an existing PostgreSQL instance
 
-**Repository Pattern**  
-Abstração da persistência de dados. Métodos de leitura retornam `IEnumerable`, permitindo flexibilidade e controle sobre a materialização.
+### 1. Clone the repository
 
-**Mapeamento via Extension Methods**  
-Conversão entre Entidades e DTOs realizada através de *Extension Methods*, evitando bibliotecas externas, melhorando performance e depuração.
+```bash
+git clone https://github.com/iThiago8/url-shortener.git
+cd url-shortener
+```
 
-**Injeção de Dependência**  
-Uso extensivo de DI para desacoplamento. Serviços de infraestrutura são definidos por interfaces na camada de Application e implementados na Infrastructure.
+### 2. Start PostgreSQL
 
----
+Create a local `.env` file at the repository root with a development-only password:
 
-## Funcionalidades
+```dotenv
+POSTGRES_PASSWORD=local-dev-only
+```
 
-- Encurtamento de URLs com geração de código único
-- Redirecionamento para a URL original
-- Registro de cliques e métricas de acesso
-- Exclusão de URLs para gerenciamento
-- Separação clara entre endpoints de leitura e escrita
+```bash
+docker compose up -d db
+docker compose ps
+```
+
+Wait until the database is healthy. The Compose service uses port 5432, database `UrlShortener` and user `urlshortener`. If you already have PostgreSQL running, use its connection details instead.
+
+### 3. Configure and run the API
+
+Set the connection string using an environment variable instead of committing credentials. Use the same password as in your local database configuration.
+
+Bash:
+
+```bash
+export ConnectionStrings__DefaultConnection='Host=localhost;Port=5432;Database=UrlShortener;Username=urlshortener;Password=local-dev-only'
+dotnet run --project UrlShortener/src/UrlShortener.API/UrlShortener.API.csproj --launch-profile http
+```
+
+PowerShell:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = 'Host=localhost;Port=5432;Database=UrlShortener;Username=urlshortener;Password=local-dev-only'
+dotnet run --project UrlShortener/src/UrlShortener.API/UrlShortener.API.csproj --launch-profile http
+```
+
+With the development launch profile, the application applies database migrations at startup. Open [Swagger UI](http://localhost:5162/swagger/index.html) to explore the endpoints.
+
+## API reference
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/urls` | Create a short URL |
+| GET | `/api/urls` | List URLs |
+| GET | `/api/urls/{code}` | Retrieve URL metadata |
+| GET | `/{code}` | Redirect to the original URL |
+| GET | `/api/analytics/{code}?period=Last7Days` | Get click analytics |
+| DELETE | `/api/urls/{id}` | Deactivate a URL |
+
+Create a link (choose an unused custom code, or omit it for automatic generation):
+
+```bash
+curl -X POST http://localhost:5162/api/urls \
+  -H 'Content-Type: application/json' \
+  -d '{"originalUrl":"https://example.com","customCode":"demo123"}'
+```
+
+Follow the link and check its analytics:
+
+```bash
+curl -i http://localhost:5162/demo123
+curl 'http://localhost:5162/api/analytics/demo123?period=Last7Days'
+```
+
+Analytics supports `AllTime`, `Last24Hours`, `Last7Days` and `Last30Days`. Click recording is asynchronous, so new clicks may not appear immediately. Additional requests are available in the [HTTP request file](UrlShortener/src/UrlShortener.API/UrlShortener.API.http).
+
+To stop the local database, run `docker compose down`. The named volume retains data; adding `-v` deletes it.
+
+## Project status
+
+This is a portfolio project under development, not a production-ready public shortening service. Authentication and authorization are not complete, and the test projects are scaffolded but do not yet contain automated test cases.
+
+Next steps include automated unit and integration tests, CI, authentication, stronger validation/error handling and protection against abuse. See the original [roadmap](ROADMAP.md) for additional planning notes.
