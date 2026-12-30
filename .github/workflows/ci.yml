@@ -1,0 +1,123 @@
+name: Backend CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build API
+        run: dotnet build UrlShortener/src/UrlShortener.API/UrlShortener.API.csproj -c Release
+      - name: Unit tests
+        run: dotnet test UrlShortener/tests/UrlShortener.UnitTests/UrlShortener.UnitTests.csproj -c Release --verbosity normal
+
+  container-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: ci-local-only
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the stack
+        run: docker compose up --build -d
+      - name: Exercise API against PostgreSQL
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import time
+          from urllib.error import HTTPError, URLError
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+
+          opener = build_opener(NoRedirect())
+          base = "http://127.0.0.1:5162"
+
+          def call(path, method="GET", payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              request = Request(base + path, data=data, method=method,
+                                headers={"Content-Type": "application/json"})
+              try:
+                  with opener.open(request, timeout=5) as response:
+                      return response.status, response.headers, response.read()
+              except HTTPError as error:
+                  return error.code, error.headers, error.read()
+
+          for _ in range(60):
+              try:
+                  status, _, _ = call("/api/urls")
+                  if status == 200:
+                      break
+              except (URLError, TimeoutError):
+                  pass
+              time.sleep(2)
+          else:
+              raise AssertionError("API/database did not become ready")
+
+          status, _, body = call("/api/urls", "POST", {
+              "originalUrl": "https://example.com", "customCode": "ci12345"
+          })
+          assert status == 200, (status, body)
+          created = json.loads(body)
+          assert created["isActive"] is True
+          assert created["code"] == "ci12345"
+          url_id = created["id"]
+
+          status, _, body = call("/api/urls/ci12345")
+          assert status == 200 and json.loads(body)["isActive"] is True
+
+          status, _, body = call("/api/urls")
+          assert status == 200 and any(x["id"] == url_id for x in json.loads(body))
+
+          status, headers, _ = call("/ci12345")
+          assert status == 302 and headers["Location"] == "https://example.com"
+
+          for _ in range(20):
+              status, _, body = call("/api/analytics/ci12345?period=AllTime")
+              if status == 200 and json.loads(body)["totalClicks"] >= 1:
+                  break
+              time.sleep(1)
+          else:
+              raise AssertionError("Click was not recorded")
+
+          for payload in [
+              {"originalUrl": "https://example.com", "customCode": "12345678"},
+              {"originalUrl": "ftp://example.com", "customCode": "invalid"},
+              {"originalUrl": "https://example.com", "customCode": "a/b"},
+          ]:
+              status, _, body = call("/api/urls", "POST", payload)
+              assert status == 400, (status, body)
+
+          status, _, body = call("/api/urls/" + url_id, "DELETE")
+          assert status == 204, (status, body)
+          status, _, _ = call("/ci12345")
+          assert status == 404
+
+          status, _, body = call("/api/urls", "POST", {
+              "originalUrl": "https://example.org", "customCode": "ci12345"
+          })
+          assert status == 400, (status, body)
+          print("API, migrations, persistence, redirect, analytics, validation and deactivation passed.")
+          PY
+      - name: Print container logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop containers
+        if: always()
+        run: docker compose down -v
