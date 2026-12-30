@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Http;
 using UrlShortener.Application.Interfaces;
 using UrlShortener.Application.Urls.DTOs;
@@ -39,6 +39,7 @@ internal class GetUrlByCodeHandler(
             Code = url.Code.Value,
             CreatedAt = url.CreatedAt,
             ExpiresAt = url.ExpiresAt,
+            IsActive = url.IsActive,
             OriginalUrl = url.OriginalUrl.Value,
             ShortUrl = $"{ baseUrl}/{url.Code.Value}"
         };
