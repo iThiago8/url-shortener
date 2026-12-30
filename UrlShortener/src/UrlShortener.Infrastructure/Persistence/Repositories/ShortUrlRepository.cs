@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UrlShortener.Domain.Entities;
 using UrlShortener.Domain.Interfaces;
 using UrlShortener.Domain.ValueObjects;
@@ -9,7 +9,7 @@ public class ShortUrlRepository(ApplicationDbContext context) : IShortUrlReposit
 {
     public async Task<bool> CodeExistsAsync(ShortUrlCode code)
     {
-        return await context.ShortUrls.AnyAsync(u => u.Code == code && u.IsActive == true);
+        return await context.ShortUrls.AnyAsync(u => u.Code == code);
     }
 
     public async Task<ShortUrl> CreateAsync(ShortUrl url)
