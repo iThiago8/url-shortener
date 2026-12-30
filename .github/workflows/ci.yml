@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '8.0.x'
       - name: Build API
@@ -30,7 +30,7 @@ jobs:
     env:
       POSTGRES_PASSWORD: ci-local-only
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build and start the stack
         run: docker compose up --build -d
       - name: Exercise API against PostgreSQL
@@ -39,7 +39,7 @@ jobs:
           python3 - <<'PY'
           import json
           import time
-          from urllib.error import HTTPError, URLError
+          from urllib.error import HTTPError
           from urllib.request import Request, build_opener, HTTPRedirectHandler
 
           class NoRedirect(HTTPRedirectHandler):
@@ -64,7 +64,7 @@ jobs:
                   status, _, _ = call("/api/urls")
                   if status == 200:
                       break
-              except (URLError, TimeoutError):
+              except OSError:
                   pass
               time.sleep(2)
           else:
