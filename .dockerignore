@@ -1,0 +1,9 @@
+.git
+.github
+**/.idea
+**/bin
+**/obj
+**/logs
+**/*.log
+**/.env
+**/.env.*

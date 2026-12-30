@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Http;
 using UrlShortener.Application.Interfaces;
 using UrlShortener.Application.Urls.DTOs;
@@ -48,7 +48,9 @@ public class CreateShortUrlHandler(
             Code = shortUrl.Code.Value,
             OriginalUrl = shortUrl.OriginalUrl.Value,
             ShortUrl = $"{baseUrl}/{shortUrl.Code.Value}",
-            CreatedAt = shortUrl.CreatedAt
+            CreatedAt = shortUrl.CreatedAt,
+            ExpiresAt = shortUrl.ExpiresAt,
+            IsActive = shortUrl.IsActive
         };
 
         return Result<ShortUrlDto>.Success(dto);
@@ -56,20 +58,16 @@ public class CreateShortUrlHandler(
 
     private async Task<Result<ShortUrlCode>> GenerateUniqueCodeAsync()
     {
-        ShortUrlCode code;
-        var attempts = 0;
         const int maxAttempts = 10;
 
-        do
+        for (var attempt = 0; attempt < maxAttempts; attempt++)
         {
-            code = shortUrlCodeGenerator.Generate();
-            attempts++;
+            var code = shortUrlCodeGenerator.Generate();
+            if (!await shortUrlRepository.CodeExistsAsync(code))
+                return Result<ShortUrlCode>.Success(code);
+        }
 
-            if (attempts >= maxAttempts)
-                return Result<ShortUrlCode>.Failure("System is busy generating codes. Please try again.");
-        } while (await shortUrlRepository.CodeExistsAsync(code));
-
-        return Result<ShortUrlCode>.Success(code);
+        return Result<ShortUrlCode>.Failure("System is busy generating codes. Please try again.");
     }
 
     private async Task<Result<ShortUrlCode>> GetCodeAsync(string? customCode)

@@ -6,7 +6,7 @@ A REST API for creating short links, redirecting visitors and tracking clicks. B
 
 ## Features
 
-- Generate short codes using Base62 or supply a custom code.
+- Generate short codes using Base62 or supply a custom code (up to seven ASCII letters, digits, hyphens or underscores).
 - Redirect short links to the original URL.
 - List links and retrieve their metadata.
 - Record clicks and query aggregate analytics by time period.
@@ -43,8 +43,8 @@ Infrastructure (EF Core repositories + PostgreSQL)
 
 ### Prerequisites
 
-- .NET 8 SDK (or a compatible newer SDK)
-- Docker with Docker Compose, or an existing PostgreSQL instance
+- Docker with Docker Compose for the complete stack
+- .NET 8 SDK (or a compatible newer SDK) only when running or testing the API outside Docker
 
 ### 1. Clone the repository
 
@@ -53,7 +53,7 @@ git clone https://github.com/iThiago8/url-shortener.git
 cd url-shortener
 ```
 
-### 2. Start PostgreSQL
+### 2. Start the complete stack
 
 Create a local `.env` file at the repository root with a development-only password:
 
@@ -62,13 +62,15 @@ POSTGRES_PASSWORD=local-dev-only
 ```
 
 ```bash
-docker compose up -d db
+docker compose up --build -d
 docker compose ps
 ```
 
-Wait until the database is healthy. The Compose service uses port 5432, database `UrlShortener` and user `urlshortener`. If you already have PostgreSQL running, use its connection details instead.
+Compose starts PostgreSQL and the API, waits for the database health check, and applies migrations when the API starts. Open [Swagger UI](http://localhost:5162/swagger/index.html) when the API is ready. Both published ports bind to localhost. This setup is intended for local development only.
 
-### 3. Configure and run the API
+### Alternative: Run the API with the .NET SDK
+
+Start just PostgreSQL with `docker compose up -d db` (stop the containerized API with `docker compose stop api` if it is running). The database listens on port 5432. You can also use an existing PostgreSQL instance.
 
 Set the connection string using an environment variable instead of committing credentials. Use the same password as in your local database configuration.
 
@@ -116,10 +118,20 @@ curl 'http://localhost:5162/api/analytics/demo123?period=Last7Days'
 
 Analytics supports `AllTime`, `Last24Hours`, `Last7Days` and `Last30Days`. Click recording is asynchronous, so new clicks may not appear immediately. Additional requests are available in the [HTTP request file](UrlShortener/src/UrlShortener.API/UrlShortener.API.http).
 
-To stop the local database, run `docker compose down`. The named volume retains data; adding `-v` deletes it.
+To stop the local stack, run `docker compose down`. The named volume retains data; adding `-v` deletes it.
+
+## Testing and CI
+
+Run the unit tests with the .NET SDK:
+
+```bash
+dotnet test UrlShortener/tests/UrlShortener.UnitTests/UrlShortener.UnitTests.csproj -c Release
+```
+
+The [GitHub Actions workflow](.github/workflows/ci.yml) builds the API, runs xUnit tests, builds the Docker image, starts PostgreSQL and exercises the actual HTTP endpoints (creation, listing, redirect, analytics, validation and deactivation) against the database.
 
 ## Project status
 
-This is a portfolio project under development, not a production-ready public shortening service. Authentication and authorization are not complete, and the test projects are scaffolded but do not yet contain automated test cases.
+This is a portfolio project under development, not a production-ready public shortening service. Authentication and authorization are not complete. Unit tests cover URL and code validation, entity lifecycle and command-handler behavior; CI includes container-based API smoke tests. Dedicated integration and architecture test projects remain scaffolded.
 
-Next steps include automated unit and integration tests, CI, authentication, stronger validation/error handling and protection against abuse. See the original [roadmap](ROADMAP.md) for additional planning notes.
+Next steps include broader integration and architecture tests, authentication, concurrency handling, rate limiting and protection against abuse. See the original [roadmap](ROADMAP.md) for additional planning notes.
