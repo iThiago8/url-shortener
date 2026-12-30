@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using UrlShortener.Application.Urls.Commands.CreateShortUrl;
 using UrlShortener.Application.Urls.Commands.CreateUrlClick;
@@ -11,7 +11,7 @@ namespace UrlShortener.API.Controllers;
 [ApiController]
 public class ShortUrlController(
     IMediator mediator,
-    IServiceProvider serviceProvider,
+    IServiceScopeFactory scopeFactory,
     ILogger<ShortUrlController> logger
 ) : ControllerBase
 {
@@ -28,8 +28,6 @@ public class ShortUrlController(
     [HttpGet("api/urls/")]
     public async Task<IActionResult> GetShortUrls()
     {
-        // Im
-        
         var result = await mediator.Send(new GetUrlsQuery());
 
         if (!result.IsSuccess)
@@ -64,7 +62,7 @@ public class ShortUrlController(
         {
             try
             {
-                using var scope = serviceProvider.CreateScope();
+                using var scope = scopeFactory.CreateScope();
                 var mediatorService = scope.ServiceProvider.GetRequiredService<IMediator>();
 
                 var command = new CreateUrlClickCommand
